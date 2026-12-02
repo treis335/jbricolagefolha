@@ -4,6 +4,7 @@ import { signInWithPopup, GoogleAuthProvider } from "firebase/auth"
 import { auth } from "@/lib/firebase"
 import { useState } from "react"
 import Image from "next/image"
+import { LanguagePicker } from "@/components/language-picker"
 
 export default function LoginPage() {
   const [loading, setLoading] = useState(false)
@@ -79,6 +80,9 @@ export default function LoginPage() {
             Gestão de obras e horas de trabalho
           </p>
         </div>
+
+        {/* Idioma — antes de entrar */}
+        <div className="flex justify-center mb-4"><LanguagePicker compacto /></div>
 
         {/* Login card */}
         <div

@@ -12,7 +12,7 @@ import {
   DatabaseBackup, ChevronRight,
   Phone, CreditCard, Camera, Building2,
   Hash, Loader2, Zap, ZapOff, Settings2, ImageIcon,
-  Eye, EyeOff, UserCircle2, Shield, PlayCircle,
+  Eye, EyeOff, UserCircle2, Shield, PlayCircle, Globe,
 } from "lucide-react"
 import { useWorkTracker } from "@/lib/work-tracker-context"
 import { useAuth } from "@/lib/AuthProvider"
@@ -23,6 +23,7 @@ import { uploadFotoObra } from "@/lib/obras-service"
 import { cn } from "@/lib/utils"
 import { syncCollaboratorName } from "@/hooks/useActiveCollaborators"
 import { TutorialColaborador } from "@/components/tutorial/tutorial-colaborador"
+import { LanguagePicker } from "@/components/language-picker"
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 interface UserProfile {
@@ -765,6 +766,11 @@ export function SettingsView() {
             </div>
 
             <div className="space-y-3 px-4 pt-4 pb-2 max-w-full overflow-x-hidden">
+
+              {/* ── IDIOMA / ভাষা / LANGUAGE ── */}
+              <Section icon={<Globe className="h-4 w-4" />} gradient="from-sky-500 to-blue-600" title="Idioma · ভাষা · Language">
+                <LanguagePicker />
+              </Section>
 
               {/* ── AJUDA: tutorial ilustrado ── */}
               <Section icon={<PlayCircle className="h-4 w-4" />} gradient="from-emerald-500 to-teal-600" title="Ajuda">

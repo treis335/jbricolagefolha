@@ -9,6 +9,7 @@ import { Header } from "@/components/header"
 
 import { WorkTrackerProvider } from "@/lib/work-tracker-context"
 import { AuthProvider } from "@/lib/AuthProvider"
+import { LanguageProvider } from "@/lib/i18n/LanguageProvider"
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist" })
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" })
@@ -54,6 +55,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className={`${geist.className} antialiased`}>
         <AuthProvider>
+          <LanguageProvider>
           <WorkTrackerProvider>
             {/* Header: mobile only (lg+ usa a sidebar) */}
             <div className="lg:hidden">
@@ -82,6 +84,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               }
             ` }} />
           </WorkTrackerProvider>
+          </LanguageProvider>
         </AuthProvider>
       </body>
     </html>
