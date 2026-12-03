@@ -9,13 +9,15 @@ import { useAuth } from "@/lib/AuthProvider"
 import { aplicarLocale, iniciarTradutor, type Lang } from "./translator"
 
 const KEY = "jb-lang"
+const SEGURO = "jb-i18n-seguro" // "1" = modo seguro: ignora o idioma e usa português neste dispositivo
 const valido = (v: unknown): v is Lang => v === "pt" || v === "en" || v === "bn"
+const modoSeguro = () => { try { return localStorage.getItem(SEGURO) === "1" } catch { return false } }
 function lerLocal(): Lang {
-  try { const v = localStorage.getItem(KEY); return valido(v) ? v : "pt" } catch { return "pt" }
+  try { if (modoSeguro()) return "pt"; const v = localStorage.getItem(KEY); return valido(v) ? v : "pt" } catch { return "pt" }
 }
 
 // Datas e números no idioma certo desde o início (antes de qualquer ecrã desenhar)
-if (typeof window !== "undefined") aplicarLocale(lerLocal())
+if (typeof window !== "undefined") { try { aplicarLocale(lerLocal()) } catch {} }
 
 interface Ctx { lang: Lang; setLang: (l: Lang) => void }
 const LangCtx = createContext<Ctx>({ lang: "pt", setLang: () => {} })
@@ -35,7 +37,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 
   // depois de entrar: se a conta tem outro idioma guardado (ex.: noutro telemóvel), usa-o
   useEffect(() => {
-    if (!user) return
+    if (!user || modoSeguro()) return
     let ativo = true
     getDoc(doc(db, "users", user.uid)).then(snap => {
       if (!ativo || !snap.exists()) return
@@ -53,7 +55,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   }, [user])
 
   const setLang = useCallback((l: Lang) => {
-    try { localStorage.setItem(KEY, l) } catch {}
+    try { localStorage.setItem(KEY, l); localStorage.removeItem(SEGURO) } catch {}
     const fim = () => window.location.reload()
     if (user) updateDoc(doc(db, "users", user.uid), { idioma: l }).catch(() => {}).finally(fim)
     else fim()

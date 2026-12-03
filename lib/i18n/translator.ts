@@ -52,6 +52,9 @@ const SKIP = new Set(["SCRIPT", "STYLE", "TEXTAREA", "NOSCRIPT", "CODE", "PRE"])
 const ignorar = (el: Element | null) => !!el?.closest('[translate="no"],.notranslate,[contenteditable="true"]')
 
 function noTexto(n: Text, lang: Lang) {
+  try { noTextoImpl(n, lang) } catch { /* o tradutor nunca pode partir a app */ }
+}
+function noTextoImpl(n: Text, lang: Lang) {
   const p = n.parentElement
   if (!p || SKIP.has(p.tagName) || ignorar(p)) return
   const v = n.nodeValue
@@ -60,6 +63,9 @@ function noTexto(n: Text, lang: Lang) {
   if (t !== null && t !== v) n.nodeValue = t
 }
 function noElemento(e: Element, lang: Lang) {
+  try { noElementoImpl(e, lang) } catch { /* idem */ }
+}
+function noElementoImpl(e: Element, lang: Lang) {
   for (const a of ATTRS) {
     const v = e.getAttribute(a)
     if (!v) continue
@@ -68,6 +74,9 @@ function noElemento(e: Element, lang: Lang) {
   }
 }
 function varrer(raiz: Node, lang: Lang) {
+  try { varrerImpl(raiz, lang) } catch { /* idem */ }
+}
+function varrerImpl(raiz: Node, lang: Lang) {
   if (raiz.nodeType === 3) { noTexto(raiz as Text, lang); return }
   if (raiz.nodeType !== 1) return
   const r = raiz as Element
@@ -81,14 +90,19 @@ function varrer(raiz: Node, lang: Lang) {
 
 /** Arranca o tradutor. Devolve a função para o parar. */
 export function iniciarTradutor(lang: Lang, doc: Document = document): () => void {
+  try { return iniciarTradutorImpl(lang, doc) } catch { return () => {} }
+}
+function iniciarTradutorImpl(lang: Lang, doc: Document): () => void {
   if (lang === "pt" || !doc.body) return () => {}
   varrer(doc.body, lang)
   const obs = new MutationObserver(recs => {
-    for (const r of recs) {
-      if (r.type === "characterData") noTexto(r.target as Text, lang)
-      else if (r.type === "attributes") noElemento(r.target as Element, lang)
-      else r.addedNodes.forEach(n => varrer(n, lang))
-    }
+    try {
+      for (const r of recs) {
+        if (r.type === "characterData") noTexto(r.target as Text, lang)
+        else if (r.type === "attributes") noElemento(r.target as Element, lang)
+        else r.addedNodes.forEach(n => varrer(n, lang))
+      }
+    } catch { /* idem */ }
   })
   obs.observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS })
 
@@ -121,18 +135,26 @@ export function aplicarLocale(lang: Lang) {
   const dp = Date.prototype as unknown as Record<string, (...a: unknown[]) => unknown>
   for (const m of ["toLocaleDateString", "toLocaleString", "toLocaleTimeString"]) {
     const o = dp[m]
-    dp[m] = function (this: Date, l?: unknown, ...r: unknown[]) { return Reflect.apply(o, this, [mapDate(l), ...r]) }
+    dp[m] = function (this: Date, l?: unknown, ...r: unknown[]) {
+      try { return Reflect.apply(o, this, [mapDate(l), ...r]) } catch { return Reflect.apply(o, this, [l, ...r]) }
+    }
   }
   const np = Number.prototype as unknown as Record<string, (...a: unknown[]) => unknown>
   const on = np.toLocaleString
-  np.toLocaleString = function (this: number, l?: unknown, ...r: unknown[]) { return Reflect.apply(on, this, [mapNum(l), ...r]) }
+  np.toLocaleString = function (this: number, l?: unknown, ...r: unknown[]) {
+    try { return Reflect.apply(on, this, [mapNum(l), ...r]) } catch { return Reflect.apply(on, this, [l, ...r]) }
+  }
 
   const I = Intl as unknown as Record<string, unknown>
   const embrulhar = (nome: string, map: (l: unknown) => unknown) => {
     const orig = I[nome] as new (...a: unknown[]) => unknown
     I[nome] = new Proxy(orig, {
-      construct(t, a, nt) { a[0] = map(a[0]); return Reflect.construct(t, a, nt) },
-      apply(t, th, a) { a[0] = map(a[0]); return Reflect.apply(t, th, a) },
+      construct(t, a, nt) {
+        try { return Reflect.construct(t, [map(a[0]), ...a.slice(1)], nt) } catch { return Reflect.construct(t, a, nt) }
+      },
+      apply(t, th, a) {
+        try { return Reflect.apply(t, th, [map(a[0]), ...a.slice(1)]) } catch { return Reflect.apply(t, th, a) }
+      },
     })
   }
   embrulhar("DateTimeFormat", mapDate)
